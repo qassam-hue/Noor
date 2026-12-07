@@ -1,419 +1,42 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>نور | Noor</title>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg:       #07090f;
-    --bg2:      #0c1020;
-    --surface:  #111827;
-    --surface2: #1a2236;
-    --border:   rgba(99,140,210,0.15);
-    --accent:   #7eb8f7;
-    --accent2:  #a78bfa;
-    --gold:     #e2c97e;
-    --text:     #dce8f8;
-    --muted:    #5a7399;
-    --user-bg:  #1a2a4a;
-    --ai-bg:    #111827;
-  }
-
-  * { margin:0; padding:0; box-sizing:border-box; }
-
-  html, body {
-    height: 100%;
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Tajawal', sans-serif;
-    overflow: hidden;
-  }
-
-  /* ── Star canvas ── */
-  #stars {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  /* ── Moon decoration ── */
-  .moon {
-    position: fixed;
-    top: -60px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 220px;
-    height: 220px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 40%, #1e3a6e, #0a1628);
-    box-shadow:
-      0 0 60px rgba(126,184,247,0.15),
-      0 0 120px rgba(126,184,247,0.08),
-      inset -20px -10px 40px rgba(0,0,0,0.6);
-    z-index: 0;
-    animation: moonFloat 8s ease-in-out infinite;
-  }
-
-  .moon::after {
-    content: '';
-    position: absolute;
-    top: 20px; right: 20px;
-    width: 160px; height: 160px;
-    border-radius: 50%;
-    background: transparent;
-    box-shadow: -15px -5px 0 5px #0c1828;
-  }
-
-  @keyframes moonFloat {
-    0%,100% { transform: translateX(-50%) translateY(0); }
-    50%      { transform: translateX(-50%) translateY(8px); }
-  }
-
-  /* ── Layout ── */
-  .app {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    max-width: 780px;
-    margin: 0 auto;
-  }
-
-  /* ── Header ── */
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 12px;
-    padding: 18px 24px 14px;
-    border-bottom: 1px solid var(--border);
-    background: linear-gradient(180deg, rgba(7,9,15,0.95) 0%, transparent 100%);
-    backdrop-filter: blur(10px);
-    flex-shrink: 0;
-  }
-
-  .logo-icon {
-    width: 38px; height: 38px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #3b6ea5, #0f1e38);
-    box-shadow: 0 0 16px rgba(126,184,247,0.4);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px;
-    animation: iconGlow 3s ease-in-out infinite;
-    flex-shrink: 0;
-  }
-
-  @keyframes iconGlow {
-    0%,100% { box-shadow: 0 0 16px rgba(126,184,247,0.4); }
-    50%      { box-shadow: 0 0 28px rgba(126,184,247,0.7), 0 0 50px rgba(126,184,247,0.2); }
-  }
-
-  .header-text { text-align: center; }
-
-  .header-text h1 {
-    font-family: 'Amiri', serif;
-    font-size: 26px;
-    font-weight: 700;
-    color: var(--accent);
-    letter-spacing: 1px;
-    line-height: 1;
-  }
-
-  .header-text .sub {
-    font-size: 11px;
-    color: var(--muted);
-    letter-spacing: 2px;
-    margin-top: 2px;
-  }
-
-  /* ── Bismillah banner ── */
-  .bismillah {
-    text-align: center;
-    font-family: 'Amiri', serif;
-    font-size: 20px;
-    color: var(--gold);
-    opacity: 0.5;
-    padding: 8px 0 4px;
-    letter-spacing: 2px;
-    flex-shrink: 0;
-  }
-
-  /* ── Chat area ── */
-  .chat-wrap {
-    flex: 1;
-    overflow-y: auto;
-    padding: 16px 20px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    scroll-behavior: smooth;
-  }
-
-  .chat-wrap::-webkit-scrollbar { width: 4px; }
-  .chat-wrap::-webkit-scrollbar-track { background: transparent; }
-  .chat-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-
-  /* ── Welcome screen ── */
-  .welcome {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex: 1;
-    text-align: center;
-    gap: 16px;
-    padding: 40px 20px;
-    animation: fadeUp 0.8s ease both;
-  }
-
-  .welcome-moon {
-    font-size: 56px;
-    animation: moonFloat 4s ease-in-out infinite;
-    filter: drop-shadow(0 0 20px rgba(126,184,247,0.5));
-  }
-
-  .welcome h2 {
-    font-family: 'Amiri', serif;
-    font-size: 28px;
-    color: var(--accent);
-    font-weight: 700;
-  }
-
-  .welcome p {
-    color: var(--muted);
-    font-size: 15px;
-    line-height: 1.8;
-    max-width: 420px;
-  }
-
-  .suggestions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin-top: 8px;
-  }
-
-  .suggestion-btn {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    color: var(--text);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 13px;
-    padding: 8px 16px;
-    border-radius: 20px;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-
-  .suggestion-btn:hover {
-    background: var(--user-bg);
-    border-color: rgba(126,184,247,0.4);
-    color: var(--accent);
-    transform: translateY(-2px);
-  }
-
-  /* ── Messages ── */
-  .msg {
-    display: flex;
-    gap: 10px;
-    animation: fadeUp 0.4s ease both;
-    max-width: 100%;
-  }
-
-  @keyframes fadeUp {
-    from { opacity:0; transform: translateY(14px); }
-    to   { opacity:1; transform: translateY(0); }
-  }
-
-  .msg.user { flex-direction: row-reverse; }
-
-  .avatar {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px;
-    margin-top: 2px;
-  }
-
-  .msg.user .avatar {
-    background: var(--user-bg);
-    border: 1px solid rgba(126,184,247,0.3);
-  }
-
-  .msg.ai .avatar {
-    background: radial-gradient(circle at 35% 35%, #2d5a9e, #0f1e38);
-    box-shadow: 0 0 10px rgba(126,184,247,0.3);
-  }
-
-  .bubble {
-    max-width: 76%;
-    padding: 14px 18px;
-    border-radius: 18px;
-    font-size: 15px;
-    line-height: 1.8;
-    position: relative;
-  }
-
-  .msg.user .bubble {
-    background: var(--user-bg);
-    border: 1px solid rgba(126,184,247,0.2);
-    border-radius: 18px 4px 18px 18px;
-    color: var(--text);
-  }
-
-  .msg.ai .bubble {
-    background: var(--ai-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px 18px 18px 18px;
-    color: var(--text);
-  }
-
-  /* Quran verse styling */
-  .verse-block {
-    background: linear-gradient(135deg, rgba(226,201,126,0.07), rgba(126,184,247,0.05));
-    border-right: 3px solid var(--gold);
-    border-radius: 8px;
-    padding: 12px 16px;
-    margin: 10px 0;
-    font-family: 'Amiri', serif;
-    font-size: 17px;
-    line-height: 2;
-    color: #e8d9a8;
-    direction: rtl;
-    text-align: right;
-  }
-
-  .verse-ref {
-    font-family: 'Tajawal', sans-serif;
-    font-size: 12px;
-    color: var(--gold);
-    opacity: 0.7;
-    margin-top: 6px;
-    display: block;
-    text-align: left;
-    direction: ltr;
-  }
-
-  /* ── Typing indicator ── */
-  .typing {
-    display: flex;
-    gap: 5px;
-    align-items: center;
-    padding: 14px 18px;
-  }
-
-  .typing span {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    opacity: 0.4;
-    animation: typingDot 1.2s ease-in-out infinite;
-  }
-
-  .typing span:nth-child(2) { animation-delay: 0.2s; }
-  .typing span:nth-child(3) { animation-delay: 0.4s; }
-
-  @keyframes typingDot {
-    0%,80%,100% { transform: scale(0.8); opacity: 0.3; }
-    40%          { transform: scale(1.2); opacity: 1; }
-  }
-
-  /* ── Input area ── */
-  .input-area {
-    padding: 14px 20px 20px;
-    border-top: 1px solid var(--border);
-    background: linear-gradient(0deg, var(--bg) 60%, transparent);
-    flex-shrink: 0;
-  }
-
-  .input-wrap {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 24px;
-    padding: 10px 10px 10px 16px;
-    transition: border-color 0.2s;
-  }
-
-  .input-wrap:focus-within {
-    border-color: rgba(126,184,247,0.4);
-    box-shadow: 0 0 0 3px rgba(126,184,247,0.06);
-  }
-
-  textarea#userInput {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--text);
-    font-family: 'Tajawal', sans-serif;
-    font-size: 15px;
-    resize: none;
-    max-height: 140px;
-    line-height: 1.6;
-    direction: rtl;
-  }
-
-  textarea#userInput::placeholder { color: var(--muted); }
-
-  .send-btn {
-    width: 40px; height: 40px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #2d5a9e, #1a3a6e);
-    border: none;
-    cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-    transition: all 0.2s;
-    box-shadow: 0 0 12px rgba(126,184,247,0.2);
-  }
-
-  .send-btn:hover:not(:disabled) {
-    background: linear-gradient(135deg, #3d6ab0, #254a80);
-    box-shadow: 0 0 20px rgba(126,184,247,0.4);
-    transform: scale(1.05);
-  }
-
-  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
-
-  .send-btn svg { width: 18px; height: 18px; fill: var(--accent); }
-
-  .input-hint {
-    text-align: center;
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 8px;
-    opacity: 0.6;
-  }
-
-  /* Scrollbar */
-  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>نور | Noor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <canvas id="stars"></canvas>
+<div class="moon" aria-hidden="true"></div>
 
 <div class="app">
   <header>
-    <div class="logo-icon">🌙</div>
-    <div class="header-text">
-      <h1>نـور</h1>
-      <div class="sub">NOOR · روحانية وطمأنينة</div>
+    <div class="header-actions">
+      <button class="icon-btn" id="favoritesBtn" title="آياتي المحفوظة">
+        <span>🔖</span>
+        <span class="badge" id="favCount" hidden>0</span>
+      </button>
+    </div>
+
+    <div class="brand">
+      <div class="logo-icon">🌙</div>
+      <div class="header-text">
+        <h1>نـور</h1>
+        <div class="sub">NOOR · روحانية وطمأنينة</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button class="icon-btn" id="newChatBtn" title="محادثة جديدة">✨</button>
     </div>
   </header>
 
   <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
 
-  <div class="chat-wrap" id="chatWrap">
+  <main class="chat-wrap" id="chatWrap">
     <div class="welcome" id="welcome">
       <div class="welcome-moon">🌙</div>
       <h2>أهلاً بك في نور</h2>
@@ -428,230 +51,31 @@
         <button class="suggestion-btn" onclick="sendSuggestion(this)">مررت بموقف صعب اليوم</button>
       </div>
     </div>
-  </div>
+  </main>
 
-  <div class="input-area">
+  <footer class="input-area">
     <div class="input-wrap">
       <textarea id="userInput" rows="1" placeholder="اكتب ما يدور في خاطرك..."></textarea>
-      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+      <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled aria-label="إرسال">
         <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
         </svg>
       </button>
     </div>
-    <div class="input-hint">نور يجيب من القرآن الكريم والسنة النبوية · Noor answers from Quran & Sunnah</div>
+    <div class="input-hint">الآيات موثّقة بالرسم العثماني مع تلاوة صوتية · Noor</div>
+  </footer>
+</div>
+
+<div class="modal-backdrop" id="favModal" hidden>
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🔖 آيات الطمأنينة المحفوظة</h3>
+      <button class="close-modal" id="closeFavBtn">✕</button>
+    </div>
+    <div class="modal-body" id="favList"></div>
   </div>
 </div>
 
-<script>
-// ── Stars ──────────────────────────────────────────
-const canvas = document.getElementById('stars');
-const ctx = canvas.getContext('2d');
-let stars = [];
-
-function resizeCanvas() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-resizeCanvas();
-window.addEventListener('resize', resizeCanvas);
-
-function initStars() {
-  stars = [];
-  for (let i = 0; i < 180; i++) {
-    stars.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: Math.random() * 1.4 + 0.2,
-      base: Math.random() * 0.7 + 0.1,
-      speed: Math.random() * 0.02 + 0.005,
-      phase: Math.random() * Math.PI * 2,
-      color: Math.random() > 0.85 ? '#e2c97e' : '#7eb8f7'
-    });
-  }
-}
-initStars();
-
-function drawStars(t) {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // subtle nebula glow
-  const g = ctx.createRadialGradient(canvas.width/2, 0, 0, canvas.width/2, 0, canvas.height * 0.7);
-  g.addColorStop(0, 'rgba(30,58,110,0.12)');
-  g.addColorStop(1, 'transparent');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  stars.forEach(s => {
-    const alpha = s.base + Math.sin(t * s.speed + s.phase) * 0.3;
-    ctx.beginPath();
-    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-    ctx.fillStyle = s.color.replace(')', `,${Math.max(0, alpha)})`).replace('rgb', 'rgba').replace('#7eb8f7', `rgba(126,184,247,${alpha})`).replace('#e2c97e', `rgba(226,201,126,${alpha})`);
-    ctx.fill();
-    if (s.r > 1.1) {
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r * 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(126,184,247,${alpha * 0.08})`;
-      ctx.fill();
-    }
-  });
-}
-
-let frame = 0;
-function animLoop() {
-  frame++;
-  drawStars(frame);
-  requestAnimationFrame(animLoop);
-}
-animLoop();
-
-// ── Chat Logic ──────────────────────────────────────
-const chatWrap = document.getElementById('chatWrap');
-const userInput = document.getElementById('userInput');
-const sendBtn   = document.getElementById('sendBtn');
-let conversationHistory = [];
-let isLoading = false;
-
-// Auto-resize textarea
-userInput.addEventListener('input', () => {
-  userInput.style.height = 'auto';
-  userInput.style.height = Math.min(userInput.scrollHeight, 140) + 'px';
-  sendBtn.disabled = !userInput.value.trim() || isLoading;
-});
-
-userInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    if (!sendBtn.disabled) sendMessage();
-  }
-});
-
-function hideWelcome() {
-  const w = document.getElementById('welcome');
-  if (w) { w.style.display = 'none'; }
-}
-
-function appendMessage(role, content, isHTML = false) {
-  const wrap = document.createElement('div');
-  wrap.className = `msg ${role}`;
-
-  const avatar = document.createElement('div');
-  avatar.className = 'avatar';
-  avatar.textContent = role === 'user' ? '🙂' : '🌙';
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-  if (isHTML) bubble.innerHTML = content;
-  else bubble.textContent = content;
-
-  wrap.appendChild(avatar);
-  wrap.appendChild(bubble);
-  chatWrap.appendChild(wrap);
-  chatWrap.scrollTop = chatWrap.scrollHeight;
-  return bubble;
-}
-
-function showTyping() {
-  const wrap = document.createElement('div');
-  wrap.className = 'msg ai';
-  wrap.id = 'typing-indicator';
-
-  const avatar = document.createElement('div');
-  avatar.className = 'avatar';
-  avatar.textContent = '🌙';
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble typing';
-  bubble.innerHTML = '<span></span><span></span><span></span>';
-
-  wrap.appendChild(avatar);
-  wrap.appendChild(bubble);
-  chatWrap.appendChild(wrap);
-  chatWrap.scrollTop = chatWrap.scrollHeight;
-}
-
-function removeTyping() {
-  const t = document.getElementById('typing-indicator');
-  if (t) t.remove();
-}
-
-function formatResponse(text) {
-  // Format Quran verses (lines starting with ❝ or between 《》or that mention سورة)
-  let html = text;
-
-  // Convert newlines
-  html = html.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
-
-  // Wrap verse blocks marked with ﴿...﴾
-  html = html.replace(/﴿([\s\S]*?)﴾(\s*\([^)]+\))?/g, (match, verse, ref) => {
-    return `<div class="verse-block">﴿${verse.trim()}﴾${ref ? `<span class="verse-ref">${ref.trim()}</span>` : ''}</div>`;
-  });
-
-  return `<p>${html}</p>`;
-}
-
-async function sendMessage(text) {
-  const msg = text || userInput.value.trim();
-  if (!msg || isLoading) return;
-
-  hideWelcome();
-  appendMessage('user', msg);
-
-  if (!text) {
-    userInput.value = '';
-    userInput.style.height = 'auto';
-  }
-  sendBtn.disabled = true;
-  isLoading = true;
-
-  conversationHistory.push({ role: 'user', content: msg });
-  showTyping();
-
-  const systemPrompt = `أنت "نور"، مساعد روحاني يعتمد على القرآن الكريم والسنة النبوية.
-
-مهمتك: أن تكون صديقاً روحانياً دافئاً يستمع للمستخدم ويساعده بكلام الله.
-
-قواعدك:
-1. اكتشف لغة المستخدم (عربي فصحى أو عامي) وتكلم بنفس لغته بشكل طبيعي.
-2. دائماً أدرج آية قرآنية مناسبة مكتوبة بالشكل: ﴿نص الآية﴾ (سورة اسم السورة، الآية رقم)
-3. ابدأ بالاستماع والتعاطف قبل تقديم النصيحة.
-4. اجعل ردودك دافئة وإنسانية وليست رسمية أو جافة.
-5. لا تتجاوز 4-5 فقرات لكل رد.
-6. إذا كان المستخدم يتكلم بالعامية، رد بعامية دافئة مع الآية بالفصحى.
-7. اختم دائماً برسالة أمل ودعاء قصير.
-8. ركّز على الجانب العاطفي والروحاني وليس الوعظ الرسمي.`;
-
-  try {
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1000,
-        system: systemPrompt,
-        messages: conversationHistory
-      })
-    });
-
-    const data = await response.json();
-    const reply = data.content.map(b => b.text || '').join('');
-
-    conversationHistory.push({ role: 'assistant', content: reply });
-
-    removeTyping();
-    appendMessage('ai', formatResponse(reply), true);
-  } catch (err) {
-    removeTyping();
-    appendMessage('ai', 'عذراً، حدث خطأ في الاتصال. حاول مرة أخرى. 🌙');
-  } finally {
-    isLoading = false;
-    sendBtn.disabled = !userInput.value.trim();
-  }
-}
-
-function sendSuggestion(btn) {
-  sendMessage(btn.textContent.trim());
-}
-</script>
+<script src="app.js"></script>
 </body>
 </html>
