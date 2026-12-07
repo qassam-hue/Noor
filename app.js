@@ -47,27 +47,130 @@ function animLoop() {
 }
 animLoop();
 
-// ── 2. State & Elements ────────────────────────────────────
+// ── 2. Elements & State ────────────────────────────────────
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+const menuToggleBtn = document.getElementById('menuToggleBtn');
+const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+const newChatBtn = document.getElementById('newChatBtn');
+const quickNewChatBtn = document.getElementById('quickNewChatBtn');
+const chatListEl = document.getElementById('chatList');
 const chatWrap = document.getElementById('chatWrap');
 const userInput = document.getElementById('userInput');
 const sendBtn = document.getElementById('sendBtn');
-const newChatBtn = document.getElementById('newChatBtn');
 const favoritesBtn = document.getElementById('favoritesBtn');
 const favCount = document.getElementById('favCount');
 const favModal = document.getElementById('favModal');
 const closeFavBtn = document.getElementById('closeFavBtn');
 const favList = document.getElementById('favList');
 
-const STORAGE_CHAT = 'noor_chat_history_v1';
-const STORAGE_FAVS = 'noor_saved_verses_v1';
+const googleLoginBtn = document.getElementById('googleLoginBtn');
+const userCard = document.getElementById('userCard');
+const userAvatar = document.getElementById('userAvatar');
+const userName = document.getElementById('userName');
+const logoutBtn = document.getElementById('logoutBtn');
 
-let conversationHistory = JSON.parse(localStorage.getItem(STORAGE_CHAT) || '[]');
+const STORAGE_CHATS = 'noor_chats_v2';
+const STORAGE_FAVS = 'noor_saved_verses_v2';
+
+let chats = JSON.parse(localStorage.getItem(STORAGE_CHATS) || '[]');
 let savedVerses = JSON.parse(localStorage.getItem(STORAGE_FAVS) || '[]');
+let currentChatId = chats[0]?.id || null;
 let isLoading = false;
 let currentAudio = null;
 let currentPlayBtn = null;
 
-// ── 3. Audio Player ────────────────────────────────────────
+// Firebase state
+let fbAuth = null;
+let fbDb = null;
+let currentUser = null;
+
+// ── 3. Firebase Auth & Firestore Sync ──────────────────────
+function initFirebase() {
+  const cfg = window.NOOR_FIREBASE_CONFIG;
+  if (!cfg || !cfg.apiKey || !window.firebase) return;
+
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    fbAuth = firebase.auth();
+    fbDb = firebase.firestore();
+
+    fbAuth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      if (user) {
+        googleLoginBtn.hidden = true;
+        userCard.hidden = false;
+        userName.textContent = user.displayName || user.email;
+        userAvatar.src = user.photoURL || '';
+        await loadFromCloud();
+      } else {
+        googleLoginBtn.hidden = false;
+        userCard.hidden = true;
+      }
+    });
+  } catch (e) {
+    console.error('Firebase init error:', e);
+  }
+}
+
+async function saveToCloud() {
+  localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+  localStorage.setItem(STORAGE_FAVS, JSON.stringify(savedVerses));
+  if (!fbDb || !currentUser) return;
+  try {
+    await fbDb.collection('users').doc(currentUser.uid).set(
+      { chats: chats.slice(0, 30), savedVerses, updatedAt: Date.now() },
+      { merge: true }
+    );
+  } catch (e) {
+    console.error('Cloud save error:', e);
+  }
+}
+
+async function loadFromCloud() {
+  if (!fbDb || !currentUser) return;
+  try {
+    const doc = await fbDb.collection('users').doc(currentUser.uid).get();
+    if (doc.exists) {
+      const data = doc.data();
+      if (Array.isArray(data.chats) && data.chats.length > 0) {
+        chats = data.chats;
+        currentChatId = chats[0].id;
+      }
+      if (Array.isArray(data.savedVerses)) {
+        savedVerses = data.savedVerses;
+      }
+      localStorage.setItem(STORAGE_CHATS, JSON.stringify(chats));
+      localStorage.setItem(STORAGE_FAVS, JSON.stringify(savedVerses));
+      renderChatList();
+      updateFavBadge();
+      await loadChatMessages(currentChatId);
+    } else if (chats.length > 0 || savedVerses.length > 0) {
+      await saveToCloud();
+    }
+  } catch (e) {
+    console.error('Cloud load error:', e);
+  }
+}
+
+googleLoginBtn.addEventListener('click', async () => {
+  if (!fbAuth) {
+    alert('لتفعيل تسجيل الدخول بـ Google، أضف إعدادات Firebase الخاصة بك في ملف firebase-config.js ثم أعد النشر.');
+    return;
+  }
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await fbAuth.signInWithPopup(provider);
+  } catch (e) {
+    console.error(e);
+  }
+});
+
+logoutBtn.addEventListener('click', async () => {
+  if (fbAuth) await fbAuth.signOut();
+});
+
+// ── 4. Audio Player ────────────────────────────────────────
 function toggleAudio(url, btn) {
   if (!url) return;
 
@@ -107,7 +210,7 @@ function toggleAudio(url, btn) {
   };
 }
 
-// ── 4. Verified Quran Fetcher (AlQuran.cloud) ──────────────
+// ── 5. Verified Quran Fetcher (AlQuran.cloud) ──────────────
 async function fetchVerifiedAyah(surah, ayah) {
   const key = `${surah}:${ayah}`;
   try {
@@ -185,21 +288,84 @@ async function renderAIContent(rawText) {
   }
 
   return safe
-    .split(/
-
-+/)
-    .map((block) => (block.trim().startsWith('<div class="verse-block"') ? block : `<p>${block.replace(/
-/g, '<br>')}</p>`))
+    .split(/\n\n+/)
+    .map((block) =>
+      block.trim().startsWith('<div class="verse-block"')
+        ? block
+        : `<p>${block.replace(/\n/g, '<br>')}</p>`
+    )
     .join('');
 }
 
-// ── 5. Chat UI Helpers ─────────────────────────────────────
-function hideWelcome() {
-  const w = document.getElementById('welcome');
-  if (w) w.style.display = 'none';
+// ── 6. Multi-Chat Management ───────────────────────────────
+function getCurrentChat() {
+  return chats.find((c) => c.id === currentChatId) || null;
+}
+
+function createNewChat() {
+  if (currentAudio) currentAudio.pause();
+  currentChatId = null;
+  renderWelcome();
+  renderChatList();
+  closeMobileSidebar();
+}
+
+function renderWelcome() {
+  chatWrap.innerHTML = `
+    <div class="welcome" id="welcome">
+      <div class="welcome-moon">🌙</div>
+      <h2>أهلاً بك في نور</h2>
+      <p>
+        مرحباً، أنا هنا لأكون معك.<br>
+        شاركني ما تشعر به، وسأرشدك بنور القرآن الكريم وحكمة كلام الله.
+      </p>
+      <div class="suggestions">
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">أنا حزين ولا أعرف لماذا</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">أشعر بالقلق من المستقبل</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">أحتاج تحفيز وأمل</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">مررت بموقف صعب اليوم</button>
+      </div>
+    </div>`;
+}
+
+function renderChatList() {
+  if (chats.length === 0) {
+    chatListEl.innerHTML = '<div class="empty-chats">لا توجد محادثات بعد 🌙</div>';
+    return;
+  }
+
+  chatListEl.innerHTML = chats
+    .map(
+      (c) => `
+      <div class="chat-item ${c.id === currentChatId ? 'active' : ''}" data-chat-id="${c.id}">
+        <span class="chat-item-title">${escapeHTML(c.title)}</span>
+        <button class="chat-del-btn" data-del-id="${c.id}" title="حذف">🗑</button>
+      </div>`
+    )
+    .join('');
+}
+
+async function loadChatMessages(chatId) {
+  const chat = chats.find((c) => c.id === chatId);
+  if (!chat || chat.messages.length === 0) {
+    renderWelcome();
+    return;
+  }
+  chatWrap.innerHTML = '';
+  for (const m of chat.messages) {
+    if (m.role === 'user') {
+      appendMessage('user', m.content);
+    } else {
+      const html = await renderAIContent(m.content);
+      appendMessage('ai', html, true);
+    }
+  }
 }
 
 function appendMessage(role, content, isHTML = false) {
+  const w = document.getElementById('welcome');
+  if (w) w.remove();
+
   const wrap = document.createElement('div');
   wrap.className = `msg ${role}`;
 
@@ -232,7 +398,7 @@ function removeTyping() {
   if (t) t.remove();
 }
 
-// ── 6. Favorites Management ────────────────────────────────
+// ── 7. Favorites ───────────────────────────────────────────
 function updateFavBadge() {
   if (savedVerses.length > 0) {
     favCount.hidden = false;
@@ -251,8 +417,8 @@ function toggleFavorite(verseObj, btn) {
     savedVerses.unshift(verseObj);
     if (btn) btn.textContent = '★ محفوظة';
   }
-  localStorage.setItem(STORAGE_FAVS, JSON.stringify(savedVerses));
   updateFavBadge();
+  saveToCloud();
 }
 
 function renderFavoritesModal() {
@@ -277,7 +443,138 @@ function renderFavoritesModal() {
     .join('');
 }
 
-document.addEventListener('click', (e) => {
+// ── 8. Send Message ────────────────────────────────────────
+async function sendMessage(text) {
+  const msg = text || userInput.value.trim();
+  if (!msg || isLoading) return;
+
+  let chat = getCurrentChat();
+  if (!chat) {
+    chat = {
+      id: 'chat_' + Date.now(),
+      title: msg.length > 32 ? msg.slice(0, 32) + '...' : msg,
+      updatedAt: Date.now(),
+      messages: []
+    };
+    chats.unshift(chat);
+    currentChatId = chat.id;
+    renderChatList();
+  }
+
+  appendMessage('user', msg);
+
+  if (!text) {
+    userInput.value = '';
+    userInput.style.height = 'auto';
+  }
+
+  sendBtn.disabled = true;
+  isLoading = true;
+
+  chat.messages.push({ role: 'user', content: msg });
+  chat.updatedAt = Date.now();
+  saveToCloud();
+  showTyping();
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history: chat.messages })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Connection error');
+
+    chat.messages.push({ role: 'assistant', content: data.reply });
+    chat.updatedAt = Date.now();
+    saveToCloud();
+
+    const html = await renderAIContent(data.reply);
+    removeTyping();
+    appendMessage('ai', html, true);
+  } catch (err) {
+    removeTyping();
+    appendMessage('ai', 'عذراً، حدث خطأ مؤقت في الاتصال. تأكد من مفتاح GEMINI_API_KEY وحاول مرة أخرى 🌙');
+  } finally {
+    isLoading = false;
+    sendBtn.disabled = !userInput.value.trim();
+  }
+}
+
+window.sendSuggestion = function (btn) {
+  sendMessage(btn.textContent.trim());
+};
+
+// ── 9. Sidebar & Global Click Listeners ────────────────────
+function closeMobileSidebar() {
+  sidebar.classList.remove('open');
+  sidebarOverlay.hidden = true;
+}
+
+menuToggleBtn.addEventListener('click', () => {
+  if (window.innerWidth <= 768) {
+    sidebar.classList.toggle('open');
+    sidebarOverlay.hidden = !sidebar.classList.contains('open');
+  } else {
+    sidebar.classList.toggle('collapsed');
+  }
+});
+
+closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+sidebarOverlay.addEventListener('click', closeMobileSidebar);
+
+newChatBtn.addEventListener('click', createNewChat);
+quickNewChatBtn.addEventListener('click', createNewChat);
+
+userInput.addEventListener('input', () => {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 130) + 'px';
+  sendBtn.disabled = !userInput.value.trim() || isLoading;
+});
+
+userInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!sendBtn.disabled) sendMessage();
+  }
+});
+
+favoritesBtn.addEventListener('click', () => {
+  renderFavoritesModal();
+  favModal.hidden = false;
+  closeMobileSidebar();
+});
+
+closeFavBtn.addEventListener('click', () => (favModal.hidden = true));
+favModal.addEventListener('click', (e) => {
+  if (e.target === favModal) favModal.hidden = true;
+});
+
+document.addEventListener('click', async (e) => {
+  const delBtn = e.target.closest('.chat-del-btn');
+  if (delBtn) {
+    e.stopPropagation();
+    const id = delBtn.dataset.delId;
+    chats = chats.filter((c) => c.id !== id);
+    if (currentChatId === id) {
+      currentChatId = chats[0]?.id || null;
+      await loadChatMessages(currentChatId);
+    }
+    renderChatList();
+    saveToCloud();
+    return;
+  }
+
+  const chatItem = e.target.closest('.chat-item');
+  if (chatItem) {
+    currentChatId = chatItem.dataset.chatId;
+    renderChatList();
+    await loadChatMessages(currentChatId);
+    closeMobileSidebar();
+    return;
+  }
+
   const playBtn = e.target.closest('.play-btn');
   if (playBtn) {
     toggleAudio(playBtn.dataset.audio, playBtn);
@@ -309,102 +606,16 @@ document.addEventListener('click', (e) => {
   const removeFav = e.target.closest('.remove-fav-btn');
   if (removeFav) {
     savedVerses = savedVerses.filter((v) => v.key !== removeFav.dataset.key);
-    localStorage.setItem(STORAGE_FAVS, JSON.stringify(savedVerses));
     updateFavBadge();
     renderFavoritesModal();
+    saveToCloud();
   }
 });
 
-// ── 7. Send Message ────────────────────────────────────────
-async function sendMessage(text) {
-  const msg = text || userInput.value.trim();
-  if (!msg || isLoading) return;
-
-  hideWelcome();
-  appendMessage('user', msg);
-
-  if (!text) {
-    userInput.value = '';
-    userInput.style.height = 'auto';
-  }
-
-  sendBtn.disabled = true;
-  isLoading = true;
-
-  conversationHistory.push({ role: 'user', content: msg });
-  localStorage.setItem(STORAGE_CHAT, JSON.stringify(conversationHistory));
-  showTyping();
-
-  try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ history: conversationHistory })
-    });
-
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Connection error');
-
-    conversationHistory.push({ role: 'assistant', content: data.reply });
-    localStorage.setItem(STORAGE_CHAT, JSON.stringify(conversationHistory));
-
-    const html = await renderAIContent(data.reply);
-    removeTyping();
-    appendMessage('ai', html, true);
-  } catch (err) {
-    removeTyping();
-    appendMessage('ai', 'عذراً، حدث خطأ مؤقت في الاتصال. تأكد من الإنترنت وحاول مرة أخرى 🌙');
-  } finally {
-    isLoading = false;
-    sendBtn.disabled = !userInput.value.trim();
-  }
+// ── 10. Boot ───────────────────────────────────────────────
+initFirebase();
+updateFavBadge();
+renderChatList();
+if (currentChatId) {
+  loadChatMessages(currentChatId);
 }
-
-function sendSuggestion(btn) {
-  sendMessage(btn.textContent.trim());
-}
-
-// ── 8. Init & Listeners ────────────────────────────────────
-userInput.addEventListener('input', () => {
-  userInput.style.height = 'auto';
-  userInput.style.height = Math.min(userInput.scrollHeight, 130) + 'px';
-  sendBtn.disabled = !userInput.value.trim() || isLoading;
-});
-
-userInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    if (!sendBtn.disabled) sendMessage();
-  }
-});
-
-newChatBtn.addEventListener('click', () => {
-  if (currentAudio) currentAudio.pause();
-  conversationHistory = [];
-  localStorage.removeItem(STORAGE_CHAT);
-  location.reload();
-});
-
-favoritesBtn.addEventListener('click', () => {
-  renderFavoritesModal();
-  favModal.hidden = false;
-});
-
-closeFavBtn.addEventListener('click', () => (favModal.hidden = true));
-favModal.addEventListener('click', (e) => {
-  if (e.target === favModal) favModal.hidden = true;
-});
-
-(async function restoreChat() {
-  updateFavBadge();
-  if (conversationHistory.length === 0) return;
-  hideWelcome();
-  for (const m of conversationHistory) {
-    if (m.role === 'user') {
-      appendMessage('user', m.content);
-    } else {
-      const html = await renderAIContent(m.content);
-      appendMessage('ai', html, true);
-    }
-  }
-})();
