@@ -15,7 +15,6 @@
 <body>
 
 <canvas id="stars"></canvas>
-<div class="moon" aria-hidden="true"></div>
 
 <div class="layout">
   <!-- خلفية القائمة للموبايل -->
@@ -131,9 +130,15 @@
 
   <!-- المساحة الرئيسية -->
   <div class="app">
+    <div class="moon" aria-hidden="true"></div>
     <header>
       <div class="header-actions">
-        <button class="icon-btn" id="menuToggleBtn" title="القائمة">☰</button>
+        <button class="sidebar-icon-btn open-sidebar-btn" id="menuToggleBtn" title="فتح القائمة" aria-label="فتح القائمة">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="15" y1="3" x2="15" y2="21"></line>
+          </svg>
+        </button>
       </div>
 
       <div class="brand">

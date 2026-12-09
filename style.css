@@ -1450,3 +1450,41 @@ textarea#userInput::placeholder { color: var(--muted); }
   color: #ff9c94;
   background: rgba(234, 67, 53, 0.16);
 }
+
+
+/* ── Smart Sidebar Toggle (No ☰ Hamburger) (v10) ───────────── */
+@media (min-width: 769px) {
+  .sidebar:not(.collapsed) ~ .app .open-sidebar-btn {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.open-sidebar-btn {
+  transition: opacity 0.2s ease, background 0.18s ease, color 0.18s ease;
+}
+
+
+/* ── Center Moon Glow Behind Bismillah (v11) ───────────────── */
+.app {
+  position: relative;
+  overflow: hidden;
+}
+
+.app > header,
+.app > .bismillah,
+.app > .chat-wrap,
+.app > .input-area {
+  position: relative;
+  z-index: 1;
+}
+
+.moon {
+  position: absolute;
+  top: -70px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 0;
+}
