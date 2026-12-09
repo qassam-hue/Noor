@@ -53,7 +53,6 @@ const sidebarOverlay = document.getElementById('sidebarOverlay');
 const menuToggleBtn = document.getElementById('menuToggleBtn');
 const closeSidebarBtn = document.getElementById('closeSidebarBtn');
 const newChatBtn = document.getElementById('newChatBtn');
-const quickNewChatBtn = document.getElementById('quickNewChatBtn');
 const chatListEl = document.getElementById('chatList');
 const chatWrap = document.getElementById('chatWrap');
 const userInput = document.getElementById('userInput');
@@ -684,7 +683,6 @@ closeSidebarBtn.addEventListener('click', closeMobileSidebar);
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
 newChatBtn.addEventListener('click', createNewChat);
-quickNewChatBtn.addEventListener('click', createNewChat);
 
 userInput.addEventListener('input', () => {
   userInput.style.height = 'auto';
