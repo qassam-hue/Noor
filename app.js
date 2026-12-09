@@ -173,6 +173,7 @@ logoutBtn.addEventListener('click', async () => {
 // ── 4. Audio Player ────────────────────────────────────────
 function toggleAudio(url, btn) {
   if (!url) return;
+  stopSpeech();
 
   if (currentAudio && currentPlayBtn === btn) {
     currentAudio.pause();
@@ -207,6 +208,123 @@ function toggleAudio(url, btn) {
     btn.textContent = '▶ استماع';
     currentAudio = null;
     currentPlayBtn = null;
+  };
+}
+
+
+// ── 4b. Arabic Text-to-Speech (Web Speech API) ─────────────
+let activeSpeakBtn = null;
+let speechChunks = [];
+let speechIndex = 0;
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+  speechChunks = [];
+  speechIndex = 0;
+  if (activeSpeakBtn) {
+    activeSpeakBtn.classList.remove('playing');
+    activeSpeakBtn.textContent = '🔊 استماع للرد';
+    activeSpeakBtn = null;
+  }
+}
+
+function getArabicVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  return (
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ar-sa')) ||
+    voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ar')) ||
+    null
+  );
+}
+
+function cleanTextForSpeech(rawText) {
+  return rawText
+    .replace(/\[\[QURAN:\d+:\d+\]\]/g, '')
+    .replace(/[#*_>`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitIntoSpeechChunks(text, maxLen = 180) {
+  const sentences = text.split(/(?<=[.!؟،\n])\s+/);
+  const chunks = [];
+  let buf = '';
+  for (const s of sentences) {
+    if ((buf + ' ' + s).trim().length > maxLen && buf) {
+      chunks.push(buf.trim());
+      buf = s;
+    } else {
+      buf = (buf + ' ' + s).trim();
+    }
+  }
+  if (buf.trim()) chunks.push(buf.trim());
+  return chunks;
+}
+
+function speakNextChunk(btn) {
+  if (!activeSpeakBtn || activeSpeakBtn !== btn || speechIndex >= speechChunks.length) {
+    stopSpeech();
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(speechChunks[speechIndex]);
+  utter.lang = 'ar-SA';
+  utter.rate = 0.96;
+  const voice = getArabicVoice();
+  if (voice) utter.voice = voice;
+
+  utter.onend = () => {
+    speechIndex++;
+    speakNextChunk(btn);
+  };
+  utter.onerror = () => {
+    stopSpeech();
+  };
+
+  window.speechSynthesis.speak(utter);
+}
+
+function toggleSpeak(encodedText, btn) {
+  if (!('speechSynthesis' in window)) {
+    alert('متصفحك لا يدعم القراءة الصوتية.');
+    return;
+  }
+
+  if (activeSpeakBtn === btn) {
+    stopSpeech();
+    return;
+  }
+
+  // Stop any Quran audio first
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+    if (currentPlayBtn) {
+      currentPlayBtn.classList.remove('playing');
+      currentPlayBtn.textContent = '▶ استماع';
+      currentPlayBtn = null;
+    }
+  }
+
+  stopSpeech();
+
+  const text = cleanTextForSpeech(decodeURIComponent(encodedText));
+  if (!text) return;
+
+  speechChunks = splitIntoSpeechChunks(text);
+  speechIndex = 0;
+  activeSpeakBtn = btn;
+  btn.classList.add('playing');
+  btn.textContent = '⏹ إيقاف القراءة';
+
+  speakNextChunk(btn);
+}
+
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.getVoices();
   };
 }
 
@@ -287,14 +405,50 @@ async function renderAIContent(rawText) {
     }
   }
 
-  return safe
+  const formattedBlocks = safe
     .split(/\n\n+/)
-    .map((block) =>
-      block.trim().startsWith('<div class="verse-block"')
-        ? block
-        : `<p>${block.replace(/\n/g, '<br>')}</p>`
-    )
+    .map((rawBlock) => {
+      const block = rawBlock.trim();
+      if (!block) return '';
+      if (block.startsWith('<div class="verse-block"')) return block;
+      if (block.startsWith('### ')) {
+        return `<h3>${block.slice(4).trim()}</h3>`;
+      }
+      if (block.startsWith('## ')) {
+        return `<h3>${block.slice(3).trim()}</h3>`;
+      }
+      if (block.startsWith('&gt; ')) {
+        const quoteText = block
+          .split('\n')
+          .map((l) => l.replace(/^&gt;\s?/, ''))
+          .join('<br>');
+        return `<blockquote>${quoteText}</blockquote>`;
+      }
+      const lines = block.split('\n');
+      if (lines.every((l) => /^[-*•]\s+/.test(l.trim()))) {
+        const items = lines
+          .map((l) => `<li>${l.trim().replace(/^[-*•]\s+/, '')}</li>`)
+          .join('');
+        return `<ul>${items}</ul>`;
+      }
+      if (lines.every((l) => /^\d+[.)]\s+/.test(l.trim()))) {
+        const items = lines
+          .map((l) => `<li>${l.trim().replace(/^\d+[.)]\s+/, '')}</li>`)
+          .join('');
+        return `<ol>${items}</ol>`;
+      }
+      return `<p>${block.replace(/\n/g, '<br>')}</p>`;
+    })
     .join('');
+
+  const encodedSpeech = encodeURIComponent(rawText);
+  const plainCopy = encodeURIComponent(cleanTextForSpeech(rawText));
+
+  return `${formattedBlocks}
+    <div class="msg-actions">
+      <button class="msg-action-btn speak-btn" data-speak="${encodedSpeech}">🔊 استماع للرد</button>
+      <button class="msg-action-btn copy-reply-btn" data-copy="${plainCopy}">نسخ الرد</button>
+    </div>`;
 }
 
 // ── 6. Multi-Chat Management ───────────────────────────────
@@ -304,6 +458,7 @@ function getCurrentChat() {
 
 function createNewChat() {
   if (currentAudio) currentAudio.pause();
+  stopSpeech();
   currentChatId = null;
   renderWelcome();
   renderChatList();
@@ -317,13 +472,13 @@ function renderWelcome() {
       <h2>أهلاً بك في نور</h2>
       <p>
         مرحباً، أنا هنا لأكون معك.<br>
-        شاركني ما تشعر به، وسأرشدك بنور القرآن الكريم وحكمة كلام الله.
+        فضفض لي بما تشعر به، أو اسألني في القرآن والعقيدة والحديث والسيرة النبوية.
       </p>
       <div class="suggestions">
-        <button class="suggestion-btn" onclick="sendSuggestion(this)">أنا حزين ولا أعرف لماذا</button>
-        <button class="suggestion-btn" onclick="sendSuggestion(this)">أشعر بالقلق من المستقبل</button>
-        <button class="suggestion-btn" onclick="sendSuggestion(this)">أحتاج تحفيز وأمل</button>
-        <button class="suggestion-btn" onclick="sendSuggestion(this)">مررت بموقف صعب اليوم</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">احكيلي قصة من السيرة ترفع معنوياتي</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">اشرحلي معنى التوكل في العقيدة</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">أشعر بتعب وضيق وأحتاج طمأنينة</button>
+        <button class="suggestion-btn" onclick="sendSuggestion(this)">اذكر لي حديثاً صحيحاً عن الصبر</button>
       </div>
     </div>`;
 }
@@ -568,6 +723,7 @@ document.addEventListener('click', async (e) => {
 
   const chatItem = e.target.closest('.chat-item');
   if (chatItem) {
+    stopSpeech();
     currentChatId = chatItem.dataset.chatId;
     renderChatList();
     await loadChatMessages(currentChatId);
@@ -578,6 +734,20 @@ document.addEventListener('click', async (e) => {
   const playBtn = e.target.closest('.play-btn');
   if (playBtn) {
     toggleAudio(playBtn.dataset.audio, playBtn);
+    return;
+  }
+
+  const speakBtn = e.target.closest('.speak-btn');
+  if (speakBtn) {
+    toggleSpeak(speakBtn.dataset.speak, speakBtn);
+    return;
+  }
+
+  const copyReplyBtn = e.target.closest('.copy-reply-btn');
+  if (copyReplyBtn) {
+    navigator.clipboard.writeText(decodeURIComponent(copyReplyBtn.dataset.copy));
+    copyReplyBtn.textContent = '✓ تم النسخ';
+    setTimeout(() => (copyReplyBtn.textContent = 'نسخ الرد'), 1500);
     return;
   }
 

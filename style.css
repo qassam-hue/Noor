@@ -748,3 +748,66 @@ textarea#userInput::placeholder { color: var(--muted); }
 }
 
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+
+
+/* ── Rich Formatting & Reply Audio Actions (v4) ────────────── */
+.bubble h3 {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: #f5d78e;
+  margin: 14px 0 6px;
+}
+
+.bubble ul,
+.bubble ol {
+  margin: 8px 0 12px;
+  padding-right: 22px;
+}
+
+.bubble li {
+  margin-bottom: 6px;
+  line-height: 1.75;
+}
+
+.bubble blockquote {
+  margin: 10px 0 12px;
+  padding: 10px 14px;
+  border-right: 3px solid #d4af37;
+  background: rgba(212, 175, 55, 0.08);
+  border-radius: 8px;
+  color: #f3e8c8;
+  line-height: 1.85;
+}
+
+.msg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.msg-action-btn {
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfd8ea;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.msg-action-btn:hover {
+  background: rgba(212, 175, 55, 0.18);
+  border-color: rgba(212, 175, 55, 0.45);
+  color: #f7e3a1;
+}
+
+.msg-action-btn.playing {
+  background: rgba(212, 175, 55, 0.25);
+  border-color: #d4af37;
+  color: #ffe599;
+}
