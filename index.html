@@ -34,15 +34,33 @@
       <button class="icon-btn mobile-only" id="closeSidebarBtn" title="إغلاق">✕</button>
     </div>
 
+    <nav class="sidebar-nav" aria-label="الأقسام السريعة">
+      <button class="sidebar-nav-item" id="favoritesBtn">
+        <span class="nav-item-label">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>الآيات المحفوظة</span>
+        </span>
+        <span class="pill-count" id="favCount" hidden>0</span>
+      </button>
+
+      <button class="sidebar-nav-item" id="booksBtn">
+        <span class="nav-item-label">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span>الكتب المعتمدة</span>
+        </span>
+        <span class="pill-count" id="booksCount" hidden>0</span>
+      </button>
+    </nav>
+
     <div class="sidebar-section-title">المحادثات السابقة</div>
     <div class="chat-list" id="chatList"></div>
 
     <div class="sidebar-bottom">
-      <button class="sidebar-action-btn" id="favoritesBtn">
-        <span>🔖 آياتي المحفوظة</span>
-        <span class="pill-count" id="favCount" hidden>0</span>
-      </button>
-
       <!-- منطقة تسجيل الدخول بـ Google -->
       <div class="auth-box" id="authBox">
         <button class="google-btn" id="googleLoginBtn">
@@ -107,6 +125,15 @@
     </main>
 
     <footer class="input-area">
+      <div class="active-books-bar" id="activeBooksBar" hidden>
+        <button class="active-books-pill" id="activeBooksPill" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span id="activeBooksText"></span>
+        </button>
+      </div>
       <div class="input-wrap">
         <textarea id="userInput" rows="1" placeholder="اكتب ما يدور في خاطرك..."></textarea>
         <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled aria-label="إرسال">
@@ -124,13 +151,64 @@
 <div class="modal-backdrop" id="favModal" hidden>
   <div class="modal">
     <div class="modal-header">
-      <h3>🔖 آيات الطمأنينة المحفوظة</h3>
+      <h3>الآيات المحفوظة</h3>
       <button class="close-modal" id="closeFavBtn">✕</button>
     </div>
     <div class="modal-body" id="favList"></div>
   </div>
 </div>
 
+<!-- نافذة الكتب المعتمدة والمرفقة -->
+<div class="modal-backdrop" id="booksModal" hidden>
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h3>الكتب والمراجع المعتمدة</h3>
+      <button class="close-modal" id="closeBooksBtn">✕</button>
+    </div>
+    <div class="modal-body books-modal-body">
+      <p class="books-intro">
+        ارفع كتباً أو ملفات نصية (PDF أو TXT أو MD) ليدرسها <strong>نور</strong> ويستشهد بها في إجاباته، أو فعّل المراجع الشرعية التي تفضل الاعتماد عليها.
+      </p>
+
+      <div class="upload-zone">
+        <input type="file" id="bookFileInput" accept=".txt,.md,.pdf" multiple hidden>
+        <button class="upload-book-btn" id="uploadBookBtn" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>إرفاق كتاب (PDF / TXT / MD)</span>
+        </button>
+        <button class="secondary-book-btn" id="toggleManualBookBtn" type="button">إضافة نص يدوياً</button>
+      </div>
+
+      <div class="upload-status" id="uploadStatus" hidden></div>
+
+      <form class="manual-book-form" id="manualBookForm" hidden>
+        <input type="text" id="manualBookTitle" placeholder="اسم الكتاب أو الفصل (مثلاً: شرح العقيدة الواسطية)" required>
+        <textarea id="manualBookContent" rows="4" placeholder="الصق نص الكتاب أو المقتطفات التي تريد من نور دراستها..." required></textarea>
+        <div class="manual-form-actions">
+          <button type="submit" class="save-manual-btn">حفظ الكتاب</button>
+          <button type="button" class="cancel-manual-btn" id="cancelManualBtn">إلغاء</button>
+        </div>
+      </form>
+
+      <div class="books-group">
+        <div class="books-group-title">الكتب المرفقة من قِبلك</div>
+        <div class="books-list" id="customBooksList"></div>
+      </div>
+
+      <div class="books-group">
+        <div class="books-group-title">المراجع الشرعية الأساسية</div>
+        <div class="books-list" id="defaultBooksList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PDF.js لاستخراج نصوص كتب PDF محلياً -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <!-- Firebase SDKs (Compat) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>

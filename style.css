@@ -893,3 +893,346 @@ textarea#userInput::placeholder { color: var(--muted); }
   width: 38px;
   height: 38px;
 }
+
+
+/* ── Sidebar Navigation Menu & Books Library (v8) ──────────── */
+.sidebar-nav {
+  padding: 6px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sidebar-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.sidebar-nav-item:hover {
+  background: rgba(212, 175, 55, 0.1);
+  border-color: rgba(212, 175, 55, 0.25);
+  color: #f4e6c2;
+}
+
+.nav-item-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-item-label svg {
+  color: #d4af37;
+  flex-shrink: 0;
+}
+
+.active-books-bar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.active-books-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  color: #f5d78e;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.active-books-pill:hover {
+  background: rgba(212, 175, 55, 0.22);
+}
+
+.modal-wide {
+  max-width: 580px;
+}
+
+.books-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.books-intro {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.75;
+  margin: 0;
+}
+
+.upload-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.upload-book-btn {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(24, 42, 74, 0.8));
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #fff2cc;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.upload-book-btn:hover {
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.3), rgba(32, 56, 98, 0.9));
+  border-color: #e6c66e;
+}
+
+.secondary-book-btn {
+  padding: 11px 15px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.secondary-book-btn:hover {
+  border-color: rgba(126, 184, 247, 0.45);
+  color: var(--accent);
+}
+
+.upload-status {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(52, 168, 83, 0.14);
+  border: 1px solid rgba(52, 168, 83, 0.35);
+  color: #a8f0bc;
+  font-size: 12.5px;
+}
+
+.upload-status.error {
+  background: rgba(234, 67, 53, 0.14);
+  border-color: rgba(234, 67, 53, 0.35);
+  color: #ffb4ae;
+}
+
+.manual-book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+
+.manual-book-form input,
+.manual-book-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(7, 11, 22, 0.8);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13.5px;
+  outline: none;
+  resize: vertical;
+}
+
+.manual-book-form input:focus,
+.manual-book-form textarea:focus {
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.manual-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.save-manual-btn {
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: #d4af37;
+  color: #0b1120;
+  border: none;
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cancel-manual-btn {
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  font-family: 'Tajawal', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.books-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.books-group-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e6c66e;
+  letter-spacing: 0.2px;
+}
+
+.books-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty-books {
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed var(--border);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.book-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+
+.book-card.active {
+  background: rgba(212, 175, 55, 0.06);
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+.book-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.book-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.book-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.book-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.book-del-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.book-del-btn:hover {
+  background: rgba(234, 67, 53, 0.18);
+  border-color: rgba(234, 67, 53, 0.45);
+  color: #ff9c94;
+}
+
+/* Toggle switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 38px;
+  height: 21px;
+}
+
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  transition: 0.25s;
+}
+
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 15px;
+  width: 15px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: 0.25s;
+}
+
+.switch input:checked + .slider {
+  background: #d4af37;
+}
+
+.switch input:checked + .slider:before {
+  transform: translateX(17px);
+}

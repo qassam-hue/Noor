@@ -9,9 +9,28 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const { history } = req.body;
+    const { history, references } = req.body;
     if (!Array.isArray(history) || history.length === 0) {
       return res.status(400).json({ error: 'Invalid conversation history.' });
+    }
+
+    const defaultBooks = Array.isArray(references?.defaultBooks)
+      ? references.defaultBooks.filter(Boolean)
+      : [];
+    const customExcerpts = Array.isArray(references?.customExcerpts)
+      ? references.customExcerpts.filter((b) => b && b.title && b.text)
+      : [];
+
+    let referencesSection = '';
+    if (defaultBooks.length > 0) {
+      referencesSection += `\n\nالمراجع الشرعية التي فعّلها المستخدم ويفضّل الاعتماد عليها:\n- ${defaultBooks.join('\n- ')}`;
+    }
+
+    if (customExcerpts.length > 0) {
+      const formattedExcerpts = customExcerpts
+        .map((item) => `### من كتاب: ${item.title}\n${item.text}`)
+        .join('\n\n');
+      referencesSection += `\n\nمقتطفات من الكتب المرفقة من قِبل المستخدم (ادرسها جيداً واعتمد عليها في إجابتك، واذكر اسم الكتاب بوضوح عند الاستشهاد أو التلخيص منها):\n${formattedExcerpts}`;
     }
 
     const systemPrompt = `أنت "نور"، مساعد ذكي متكامل ومتخصص في الشؤون الدينية والإسلامية (القرآن الكريم وتفسيره، الحديث الشريف، العقيدة، الفقه الميسّر، السيرة النبوية، التزكية، والدعم النفسي والروحاني).
@@ -28,7 +47,7 @@ module.exports = async function handler(req, res) {
    - إذا سألك المستخدم عن أمر دنيوي بحت لا علاقة له بالدين (مثل البرمجة أو الرياضة)، اعتذر بلطف وذكّره أن "نور" مخصص للعلم الشرعي والروحانيات، واسأله كيف يمكنك مساعدته في هذا الجانب.
 
 3. **المنهج العلمي والأمانة:**
-   - اعتمد في العقيدة والحديث والتفسير والسيرة على المصادر الموثوقة عند أهل السنة والجماعة (تفسير ابن كثير والسعدي، صحيح البخاري ومسلم، رياض الصالحين، الأربعين النووية، الرحيق المختوم، العقيدة الواسطية والطحاوية).
+   - اعتمد في العقيدة والحديث والتفسير والسيرة على المصادر الموثوقة عند أهل السنة والجماعة والمراجع التي يختارها المستخدم.
    - لا تخترع أي حديث أو قصة أبداً، واذكر مصدر الحديث ودرجته بإيجاز عند الاستشهاد به (مثل: رواه البخاري، أو رواه مسلم).
    - في المسائل الفقهية الخلافية، اعرض الرأي الراجح بأدب ووضوح مع الإشارة لوجود خلاف معتبر إن لزم الأمر.
    - عندما يمر المستخدم بضيق أو يطلب قصة، اروِ له قصة حقيقية مؤثرة من السيرة النبوية أو الصحابة بأسلوب شيّق وملموس.
@@ -38,7 +57,7 @@ module.exports = async function handler(req, res) {
 [[QURAN:رقم_السورة:رقم_الآية]]
    - مثال لسورة الشرح الآية 5:
 [[QURAN:94:5]]
-   - تأكد من صحة رقم السورة ورقم الآية بدقة، لأن التطبيق يعرض النص العثماني الموثّق مع التلاوة الصوتية تلقائياً.`;
+   - تأكد من صحة رقم السورة ورقم الآية بدقة، لأن التطبيق يعرض النص العثماني الموثّق مع التلاوة الصوتية تلقائياً.${referencesSection}`;
 
     const contents = history.slice(-16).map((msg) => ({
       role: msg.role === 'assistant' ? 'model' : 'user',

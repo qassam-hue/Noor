@@ -62,6 +62,39 @@ const favCount = document.getElementById('favCount');
 const favModal = document.getElementById('favModal');
 const closeFavBtn = document.getElementById('closeFavBtn');
 const favList = document.getElementById('favList');
+const booksBtn = document.getElementById('booksBtn');
+const booksCount = document.getElementById('booksCount');
+const booksModal = document.getElementById('booksModal');
+const closeBooksBtn = document.getElementById('closeBooksBtn');
+const bookFileInput = document.getElementById('bookFileInput');
+const uploadBookBtn = document.getElementById('uploadBookBtn');
+const uploadStatus = document.getElementById('uploadStatus');
+const toggleManualBookBtn = document.getElementById('toggleManualBookBtn');
+const manualBookForm = document.getElementById('manualBookForm');
+const manualBookTitle = document.getElementById('manualBookTitle');
+const manualBookContent = document.getElementById('manualBookContent');
+const cancelManualBtn = document.getElementById('cancelManualBtn');
+const customBooksList = document.getElementById('customBooksList');
+const defaultBooksList = document.getElementById('defaultBooksList');
+const activeBooksBar = document.getElementById('activeBooksBar');
+const activeBooksPill = document.getElementById('activeBooksPill');
+const activeBooksText = document.getElementById('activeBooksText');
+
+const STORAGE_CUSTOM_BOOKS = 'noor_custom_books_v1';
+const STORAGE_DEFAULT_BOOKS = 'noor_default_books_v1';
+
+const DEFAULT_REFERENCES_SEED = [
+  { id: 'bukhari_muslim', title: 'صحيح البخاري ومسلم', category: 'الحديث الشريف', enabled: true },
+  { id: 'ibn_kathir_saadi', title: 'تفسير ابن كثير وتفسير السعدي', category: 'التفسير', enabled: true },
+  { id: 'riyad_nawawi', title: 'رياض الصالحين والأربعين النووية', category: 'الرقائق والحديث', enabled: true },
+  { id: 'wasitiyyah_tahawiyyah', title: 'العقيدة الواسطية والعقيدة الطحاوية', category: 'العقيدة', enabled: true },
+  { id: 'raheeq', title: 'الرحيق المختوم', category: 'السيرة النبوية', enabled: true },
+  { id: 'fiqh_sunnah', title: 'فقه السنة للشيخ سيد سابق', category: 'الفقه الميسّر', enabled: false }
+];
+
+let customBooks = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_BOOKS) || '[]');
+let defaultBooks = JSON.parse(localStorage.getItem(STORAGE_DEFAULT_BOOKS) || 'null') || DEFAULT_REFERENCES_SEED;
+
 
 const googleLoginBtn = document.getElementById('googleLoginBtn');
 const userCard = document.getElementById('userCard');
@@ -74,7 +107,7 @@ const STORAGE_FAVS = 'noor_saved_verses_v2';
 
 let chats = JSON.parse(localStorage.getItem(STORAGE_CHATS) || '[]');
 let savedVerses = JSON.parse(localStorage.getItem(STORAGE_FAVS) || '[]');
-let currentChatId = chats[0]?.id || null;
+let currentChatId = null;
 let isLoading = false;
 let currentAudio = null;
 let currentPlayBtn = null;
@@ -134,7 +167,6 @@ async function loadFromCloud() {
       const data = doc.data();
       if (Array.isArray(data.chats) && data.chats.length > 0) {
         chats = data.chats;
-        currentChatId = chats[0].id;
       }
       if (Array.isArray(data.savedVerses)) {
         savedVerses = data.savedVerses;
@@ -143,7 +175,9 @@ async function loadFromCloud() {
       localStorage.setItem(STORAGE_FAVS, JSON.stringify(savedVerses));
       renderChatList();
       updateFavBadge();
-      await loadChatMessages(currentChatId);
+      if (currentChatId) {
+        await loadChatMessages(currentChatId);
+      }
     } else if (chats.length > 0 || savedVerses.length > 0) {
       await saveToCloud();
     }
@@ -601,6 +635,180 @@ function renderFavoritesModal() {
     .join('');
 }
 
+
+// ── 7b. Books & References Library (Study / RAG-lite) ──────
+function saveBooksState() {
+  try {
+    localStorage.setItem(STORAGE_CUSTOM_BOOKS, JSON.stringify(customBooks));
+    localStorage.setItem(STORAGE_DEFAULT_BOOKS, JSON.stringify(defaultBooks));
+    return true;
+  } catch (e) {
+    alert('مساحة التخزين المحلية ممتلئة. يرجى حذف كتاب قديم أو رفع ملف أصغر حجماً.');
+    return false;
+  }
+}
+
+function updateBooksBadge() {
+  const activeCustom = customBooks.filter((b) => b.enabled).length;
+  const activeDefault = defaultBooks.filter((b) => b.enabled).length;
+  const totalActive = activeCustom + activeDefault;
+
+  booksCount.textContent = totalActive;
+  booksCount.hidden = totalActive === 0;
+
+  if (activeCustom > 0) {
+    activeBooksBar.hidden = false;
+    activeBooksText.textContent =
+      activeCustom === 1
+        ? 'نور يستعين بكتاب واحد مرفق من مكتبتك'
+        : `نور يستعين بـ ${activeCustom} كتب مرفقة من مكتبتك`;
+  } else {
+    activeBooksBar.hidden = true;
+  }
+}
+
+function renderBooksModal() {
+  if (customBooks.length === 0) {
+    customBooksList.innerHTML =
+      '<div class="empty-books">لم ترفق أي كتب بعد. يمكنك رفع ملف PDF أو TXT أو إضافة نص يدوياً ليدرسه نور.</div>';
+  } else {
+    customBooksList.innerHTML = customBooks
+      .map((b) => {
+        const words = b.content.trim().split(/\s+/).filter(Boolean).length;
+        return `
+        <div class="book-card ${b.enabled ? 'active' : ''}">
+          <div class="book-info">
+            <div class="book-title">${escapeHTML(b.title)}</div>
+            <div class="book-meta">${words.toLocaleString('ar-EG')} كلمة · ${b.enabled ? 'مفعّل للدراسة' : 'معطّل'}</div>
+          </div>
+          <div class="book-actions">
+            <label class="switch" title="تفعيل أو تعطيل">
+              <input type="checkbox" class="custom-book-toggle" data-book-id="${b.id}" ${b.enabled ? 'checked' : ''}>
+              <span class="slider"></span>
+            </label>
+            <button class="book-del-btn" data-del-book="${b.id}" title="حذف الكتاب">✕</button>
+          </div>
+        </div>`;
+      })
+      .join('');
+  }
+
+  defaultBooksList.innerHTML = defaultBooks
+    .map(
+      (b) => `
+      <div class="book-card ${b.enabled ? 'active' : ''}">
+        <div class="book-info">
+          <div class="book-title">${escapeHTML(b.title)}</div>
+          <div class="book-meta">${escapeHTML(b.category)}</div>
+        </div>
+        <div class="book-actions">
+          <label class="switch" title="تفعيل أو تعطيل">
+            <input type="checkbox" class="default-book-toggle" data-default-id="${b.id}" ${b.enabled ? 'checked' : ''}>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function normalizeArabic(text) {
+  return text
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .toLowerCase();
+}
+
+function getRelevantBookReferences(query) {
+  const activeDefaultTitles = defaultBooks.filter((b) => b.enabled).map((b) => b.title);
+  const activeCustom = customBooks.filter((b) => b.enabled && b.content && b.content.trim());
+
+  if (activeCustom.length === 0) {
+    return { defaultBooks: activeDefaultTitles, customExcerpts: [] };
+  }
+
+  const stopWords = new Set(['من', 'في', 'عن', 'على', 'الى', 'إلى', 'هذا', 'هذه', 'التي', 'الذي', 'ما', 'هل', 'كيف', 'لماذا', 'انا', 'أنت', 'هو', 'هي', 'ان', 'أن', 'لا', 'لم', 'لن', 'و', 'او', 'أو', 'ثم', 'مع', 'بعد', 'قبل', 'لي', 'لك', 'عنك']);
+  const queryTerms = normalizeArabic(query)
+    .split(/[^a-z0-9\u0621-\u064A]+/)
+    .filter((w) => w.length >= 2 && !stopWords.has(w));
+
+  const scoredChunks = [];
+  const CHUNK_SIZE = 950;
+  const OVERLAP = 150;
+
+  for (const book of activeCustom) {
+    const cleanContent = book.content.trim();
+    if (cleanContent.length <= CHUNK_SIZE) {
+      scoredChunks.push({ title: book.title, text: cleanContent, score: 5 });
+      continue;
+    }
+
+    let start = 0;
+    let chunkIdx = 0;
+    while (start < cleanContent.length) {
+      const slice = cleanContent.slice(start, start + CHUNK_SIZE);
+      const normSlice = normalizeArabic(slice);
+      let score = chunkIdx === 0 ? 0.5 : 0; // slight preference for intro if general query
+      for (const term of queryTerms) {
+        if (normSlice.includes(term)) {
+          score += 2;
+        }
+      }
+      scoredChunks.push({ title: book.title, text: slice, score });
+      start += CHUNK_SIZE - OVERLAP;
+      chunkIdx++;
+    }
+  }
+
+  scoredChunks.sort((a, b) => b.score - a.score);
+
+  const selected = [];
+  let totalChars = 0;
+  const MAX_TOTAL_CHARS = 4500;
+  for (const item of scoredChunks) {
+    if (selected.length >= 5 || totalChars + item.text.length > MAX_TOTAL_CHARS) break;
+    selected.push({ title: item.title, text: item.text });
+    totalChars += item.text.length;
+  }
+
+  return {
+    defaultBooks: activeDefaultTitles,
+    customExcerpts: selected
+  };
+}
+
+async function extractTextFromPDF(file) {
+  if (!window.pdfjsLib) {
+    throw new Error('مكتبة قراءة PDF غير متاحة حالياً. جرّب رفع الملف بصيغة TXT أو لصق النص يدوياً.');
+  }
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  const arrayBuffer = await file.arrayBuffer();
+  const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullText = '';
+  const maxPages = Math.min(pdf.numPages, 150);
+
+  for (let i = 1; i <= maxPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+    const pageStr = content.items.map((it) => it.str).join(' ');
+    fullText += pageStr + '\n\n';
+  }
+  return fullText.trim();
+}
+
+function showUploadStatus(msg, isError = false) {
+  uploadStatus.textContent = msg;
+  uploadStatus.className = 'upload-status' + (isError ? ' error' : '');
+  uploadStatus.hidden = false;
+  setTimeout(() => {
+    uploadStatus.hidden = true;
+  }, 4500);
+}
+
 // ── 8. Send Message ────────────────────────────────────────
 async function sendMessage(text) {
   const msg = text || userInput.value.trim();
@@ -638,7 +846,7 @@ async function sendMessage(text) {
     const response = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ history: chat.messages })
+      body: JSON.stringify({ history: chat.messages, references: getRelevantBookReferences(msg) })
     });
 
     const data = await response.json();
@@ -707,6 +915,146 @@ closeFavBtn.addEventListener('click', () => (favModal.hidden = true));
 favModal.addEventListener('click', (e) => {
   if (e.target === favModal) favModal.hidden = true;
 });
+
+booksBtn.addEventListener('click', () => {
+  renderBooksModal();
+  booksModal.hidden = false;
+  closeMobileSidebar();
+});
+
+activeBooksPill.addEventListener('click', () => {
+  renderBooksModal();
+  booksModal.hidden = false;
+});
+
+closeBooksBtn.addEventListener('click', () => (booksModal.hidden = true));
+booksModal.addEventListener('click', (e) => {
+  if (e.target === booksModal) booksModal.hidden = true;
+});
+
+uploadBookBtn.addEventListener('click', () => bookFileInput.click());
+
+bookFileInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (files.length === 0) return;
+
+  uploadBookBtn.disabled = true;
+  showUploadStatus('جاري قراءة وتجهيز الكتاب...');
+
+  for (const file of files) {
+    try {
+      const ext = file.name.split('.').pop().toLowerCase();
+      let text = '';
+      if (ext === 'pdf') {
+        text = await extractTextFromPDF(file);
+      } else {
+        text = await file.text();
+      }
+
+      if (!text || text.trim().length < 20) {
+        showUploadStatus(`لم يتم العثور على نص قابل للقراءة داخل "${file.name}".`, true);
+        continue;
+      }
+
+      const trimmed = text.slice(0, 180000); // cap single book at ~180k chars for localStorage safety
+      const title = file.name.replace(/\.(pdf|txt|md)$/i, '');
+      customBooks.unshift({
+        id: 'book_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        content: trimmed,
+        enabled: true,
+        addedAt: Date.now()
+      });
+
+      if (saveBooksState()) {
+        renderBooksModal();
+        updateBooksBadge();
+        showUploadStatus(`تمت إضافة "${title}" بنجاح، وسيستعين به نور في إجاباته.`);
+      } else {
+        customBooks.shift();
+      }
+    } catch (err) {
+      showUploadStatus(err.message || `تعذّر قراءة الملف "${file.name}".`, true);
+    }
+  }
+
+  bookFileInput.value = '';
+  uploadBookBtn.disabled = false;
+});
+
+toggleManualBookBtn.addEventListener('click', () => {
+  manualBookForm.hidden = !manualBookForm.hidden;
+  if (!manualBookForm.hidden) manualBookTitle.focus();
+});
+
+cancelManualBtn.addEventListener('click', () => {
+  manualBookForm.hidden = true;
+  manualBookForm.reset();
+});
+
+manualBookForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const title = manualBookTitle.value.trim();
+  const content = manualBookContent.value.trim();
+  if (!title || content.length < 15) {
+    showUploadStatus('يرجى إدخال عنوان ونص مناسب للكتاب.', true);
+    return;
+  }
+
+  customBooks.unshift({
+    id: 'book_' + Date.now(),
+    title,
+    content: content.slice(0, 180000),
+    enabled: true,
+    addedAt: Date.now()
+  });
+
+  if (saveBooksState()) {
+    manualBookForm.reset();
+    manualBookForm.hidden = true;
+    renderBooksModal();
+    updateBooksBadge();
+    showUploadStatus(`تم حفظ "${title}" وتفعيله بنجاح.`);
+  } else {
+    customBooks.shift();
+  }
+});
+
+booksModal.addEventListener('change', (e) => {
+  const customToggle = e.target.closest('.custom-book-toggle');
+  if (customToggle) {
+    const book = customBooks.find((b) => b.id === customToggle.dataset.bookId);
+    if (book) {
+      book.enabled = customToggle.checked;
+      saveBooksState();
+      renderBooksModal();
+      updateBooksBadge();
+    }
+    return;
+  }
+
+  const defaultToggle = e.target.closest('.default-book-toggle');
+  if (defaultToggle) {
+    const book = defaultBooks.find((b) => b.id === defaultToggle.dataset.defaultId);
+    if (book) {
+      book.enabled = defaultToggle.checked;
+      saveBooksState();
+      renderBooksModal();
+      updateBooksBadge();
+    }
+  }
+});
+
+booksModal.addEventListener('click', (e) => {
+  const delBtn = e.target.closest('.book-del-btn');
+  if (delBtn) {
+    customBooks = customBooks.filter((b) => b.id !== delBtn.dataset.delBook);
+    saveBooksState();
+    renderBooksModal();
+    updateBooksBadge();
+  }
+});
+
 
 document.addEventListener('click', async (e) => {
   const delBtn = e.target.closest('.chat-del-btn');
@@ -787,7 +1135,5 @@ document.addEventListener('click', async (e) => {
 // ── 10. Boot ───────────────────────────────────────────────
 initFirebase();
 updateFavBadge();
+updateBooksBadge();
 renderChatList();
-if (currentChatId) {
-  loadChatMessages(currentChatId);
-}
