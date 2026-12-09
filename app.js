@@ -69,6 +69,8 @@ const addBookQuickBtn = document.getElementById('addBookQuickBtn');
 let chatSearchQuery = '';
 const booksBtn = document.getElementById('booksBtn');
 const booksCount = document.getElementById('booksCount');
+const addBookModal = document.getElementById('addBookModal');
+const closeAddBookBtn = document.getElementById('closeAddBookBtn');
 const booksModal = document.getElementById('booksModal');
 const closeBooksBtn = document.getElementById('closeBooksBtn');
 const bookFileInput = document.getElementById('bookFileInput');
@@ -696,7 +698,7 @@ function updateBooksBadge() {
 function renderBooksModal() {
   if (customBooks.length === 0) {
     customBooksList.innerHTML =
-      '<div class="empty-books">لم ترفق أي كتب بعد. يمكنك رفع ملف PDF أو TXT أو إضافة نص يدوياً ليدرسه نور.</div>';
+      '<div class="empty-books">لم ترفق أي كتب بعد. اضغط على "+ إضافة كتاب جديد" من القائمة الجانبية لرفع كتاب أو لصق نص.</div>';
   } else {
     customBooksList.innerHTML = customBooks
       .map((b) => {
@@ -938,9 +940,14 @@ chatSearchInput.addEventListener('input', () => {
 });
 
 addBookQuickBtn.addEventListener('click', () => {
-  renderBooksModal();
-  booksModal.hidden = false;
+  uploadStatus.hidden = true;
+  addBookModal.hidden = false;
   closeMobileSidebar();
+});
+
+closeAddBookBtn.addEventListener('click', () => (addBookModal.hidden = true));
+addBookModal.addEventListener('click', (e) => {
+  if (e.target === addBookModal) addBookModal.hidden = true;
 });
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 

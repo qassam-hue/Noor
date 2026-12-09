@@ -207,16 +207,16 @@
   </div>
 </div>
 
-<!-- نافذة الكتب المعتمدة والمرفقة -->
-<div class="modal-backdrop" id="booksModal" hidden>
+<!-- نافذة إضافة كتاب جديد -->
+<div class="modal-backdrop" id="addBookModal" hidden>
   <div class="modal modal-wide">
     <div class="modal-header">
-      <h3>الكتب والمراجع المعتمدة</h3>
-      <button class="close-modal" id="closeBooksBtn">✕</button>
+      <h3>إضافة كتاب جديد</h3>
+      <button class="close-modal" id="closeAddBookBtn">✕</button>
     </div>
     <div class="modal-body books-modal-body">
       <p class="books-intro">
-        ارفع كتباً أو ملفات نصية (PDF أو TXT أو MD) ليدرسها <strong>نور</strong> ويستشهد بها في إجاباته، أو فعّل المراجع الشرعية التي تفضل الاعتماد عليها.
+        ارفع كتاباً أو ملفاً نصياً (PDF أو TXT أو MD) أو الصق نصاً يدوياً ليدرسه <strong>نور</strong> ويستشهد به في إجاباته.
       </p>
 
       <div class="upload-zone">
@@ -227,21 +227,36 @@
             <polyline points="17 8 12 3 7 8"></polyline>
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
-          <span>إرفاق كتاب (PDF / TXT / MD)</span>
+          <span>رفع ملف (PDF / TXT / MD)</span>
         </button>
-        <button class="secondary-book-btn" id="toggleManualBookBtn" type="button">إضافة نص يدوياً</button>
+        <button class="secondary-book-btn" id="toggleManualBookBtn" type="button">لصق نص يدوياً</button>
       </div>
 
       <div class="upload-status" id="uploadStatus" hidden></div>
 
       <form class="manual-book-form" id="manualBookForm" hidden>
         <input type="text" id="manualBookTitle" placeholder="اسم الكتاب أو الفصل (مثلاً: شرح العقيدة الواسطية)" required>
-        <textarea id="manualBookContent" rows="4" placeholder="الصق نص الكتاب أو المقتطفات التي تريد من نور دراستها..." required></textarea>
+        <textarea id="manualBookContent" rows="5" placeholder="الصق نص الكتاب أو المقتطفات التي تريد من نور دراستها..." required></textarea>
         <div class="manual-form-actions">
-          <button type="submit" class="save-manual-btn">حفظ الكتاب</button>
+          <button type="submit" class="save-manual-btn">حفظ وتفعيل الكتاب</button>
           <button type="button" class="cancel-manual-btn" id="cancelManualBtn">إلغاء</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة الكتب المعتمدة والمرفقة -->
+<div class="modal-backdrop" id="booksModal" hidden>
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h3>الكتب المعتمدة</h3>
+      <button class="close-modal" id="closeBooksBtn">✕</button>
+    </div>
+    <div class="modal-body books-modal-body">
+      <p class="books-intro">
+        تحكّم في المراجع والكتب التي يعتمد عليها <strong>نور</strong> أثناء الإجابة. يمكنك تفعيل أو تعطيل أي كتاب في أي وقت.
+      </p>
 
       <div class="books-group">
         <div class="books-group-title">الكتب المرفقة من قِبلك</div>
