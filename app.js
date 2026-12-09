@@ -468,7 +468,7 @@ function createNewChat() {
 function renderWelcome() {
   chatWrap.innerHTML = `
     <div class="welcome" id="welcome">
-      <div class="welcome-moon">🌙</div>
+      <div class="welcome-moon"><img src="logo-icon.png" alt="نور"></div>
       <h2>أهلاً بك في نور</h2>
       <p>
         مرحباً، أنا هنا لأكون معك.<br>
@@ -526,7 +526,11 @@ function appendMessage(role, content, isHTML = false) {
 
   const avatar = document.createElement('div');
   avatar.className = 'avatar';
-  avatar.textContent = role === 'user' ? '🙂' : '🌙';
+  if (role === 'user') {
+    avatar.textContent = '🙂';
+  } else {
+    avatar.innerHTML = '<img src="logo-icon.png" alt="نور">';
+  }
 
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
@@ -543,7 +547,7 @@ function showTyping() {
   const wrap = document.createElement('div');
   wrap.className = 'msg ai';
   wrap.id = 'typing-indicator';
-  wrap.innerHTML = `<div class="avatar">🌙</div><div class="bubble typing"><span></span><span></span><span></span></div>`;
+  wrap.innerHTML = `<div class="avatar"><img src="logo-icon.png" alt="نور"></div><div class="bubble typing"><span></span><span></span><span></span></div>`;
   chatWrap.appendChild(wrap);
   chatWrap.scrollTop = chatWrap.scrollHeight;
 }
