@@ -23,31 +23,62 @@
 
   <!-- القائمة الجانبية (مثل Gemini) -->
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-top">
-      <button class="new-chat-full" id="newChatBtn">
-        <svg class="plus-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"></line>
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-        </svg>
-        <span>محادثة جديدة</span>
-      </button>
-      <button class="icon-btn mobile-only" id="closeSidebarBtn" title="إغلاق">✕</button>
+    <!-- رأس القائمة الجانبية بأسلوب Gemini -->
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <img src="logo-icon.png" alt="نور" class="sidebar-brand-logo">
+        <span class="sidebar-brand-name">نور</span>
+      </div>
+      <div class="sidebar-header-tools">
+        <button class="sidebar-icon-btn" id="toggleSearchBtn" title="بحث في المحادثات" aria-label="بحث">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="sidebar-icon-btn" id="closeSidebarBtn" title="طي القائمة" aria-label="طي القائمة">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <line x1="15" y1="3" x2="15" y2="21"></line>
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <nav class="sidebar-nav" aria-label="الأقسام السريعة">
-      <button class="sidebar-nav-item" id="favoritesBtn">
+    <!-- شريط البحث (يظهر عند الضغط على أيقونة البحث) -->
+    <div class="sidebar-search-wrap" id="sidebarSearchWrap" hidden>
+      <input type="text" id="chatSearchInput" class="sidebar-search-input" placeholder="ابحث في محادثاتك...">
+    </div>
+
+    <!-- زر محادثة جديدة البسيط -->
+    <div class="sidebar-primary-action">
+      <button class="gemini-nav-item" id="newChatBtn">
         <span class="nav-item-label">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
           </svg>
-          <span>الآيات المحفوظة</span>
+          <span>محادثة جديدة</span>
         </span>
-        <span class="pill-count" id="favCount" hidden>0</span>
+      </button>
+    </div>
+
+    <!-- قسم المكتبة والمراجع -->
+    <div class="sidebar-section-title">المكتبة والمراجع</div>
+    <nav class="sidebar-nav" aria-label="المكتبة والمراجع">
+      <button class="gemini-nav-item" id="addBookQuickBtn">
+        <span class="nav-item-label">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>إضافة كتاب جديد</span>
+        </span>
       </button>
 
-      <button class="sidebar-nav-item" id="booksBtn">
+      <button class="gemini-nav-item" id="booksBtn">
         <span class="nav-item-label">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
@@ -55,13 +86,26 @@
         </span>
         <span class="pill-count" id="booksCount" hidden>0</span>
       </button>
+
+      <button class="gemini-nav-item" id="favoritesBtn">
+        <span class="nav-item-label">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>الآيات المحفوظة</span>
+        </span>
+        <span class="pill-count" id="favCount" hidden>0</span>
+      </button>
     </nav>
 
-    <div class="sidebar-section-title">المحادثات السابقة</div>
+    <!-- قسم المحادثات -->
+    <div class="sidebar-section-header">
+      <span>الكل</span>
+    </div>
     <div class="chat-list" id="chatList"></div>
 
+    <!-- الحساب في الأسفل -->
     <div class="sidebar-bottom">
-      <!-- منطقة تسجيل الدخول بـ Google -->
       <div class="auth-box" id="authBox">
         <button class="google-btn" id="googleLoginBtn">
           <svg viewBox="0 0 24 24" width="18" height="18">

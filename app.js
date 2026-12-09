@@ -62,6 +62,11 @@ const favCount = document.getElementById('favCount');
 const favModal = document.getElementById('favModal');
 const closeFavBtn = document.getElementById('closeFavBtn');
 const favList = document.getElementById('favList');
+const toggleSearchBtn = document.getElementById('toggleSearchBtn');
+const sidebarSearchWrap = document.getElementById('sidebarSearchWrap');
+const chatSearchInput = document.getElementById('chatSearchInput');
+const addBookQuickBtn = document.getElementById('addBookQuickBtn');
+let chatSearchQuery = '';
 const booksBtn = document.getElementById('booksBtn');
 const booksCount = document.getElementById('booksCount');
 const booksModal = document.getElementById('booksModal');
@@ -517,17 +522,38 @@ function renderWelcome() {
 }
 
 function renderChatList() {
-  if (chats.length === 0) {
-    chatListEl.innerHTML = '<div class="empty-chats">لا توجد محادثات بعد 🌙</div>';
+  const q = chatSearchQuery.trim().toLowerCase();
+  const filtered = q
+    ? chats.filter((c) => (c.title || '').toLowerCase().includes(q))
+    : [...chats];
+
+  if (filtered.length === 0) {
+    chatListEl.innerHTML = q
+      ? '<div class="empty-chats">لا توجد نتائج مطابقة</div>'
+      : '<div class="empty-chats">لا توجد محادثات بعد</div>';
     return;
   }
 
-  chatListEl.innerHTML = chats
+  // Sort pinned chats first, then by updatedAt descending
+  filtered.sort((a, b) => {
+    if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+
+  chatListEl.innerHTML = filtered
     .map(
       (c) => `
-      <div class="chat-item ${c.id === currentChatId ? 'active' : ''}" data-chat-id="${c.id}">
+      <div class="chat-item ${c.id === currentChatId ? 'active' : ''} ${c.pinned ? 'pinned' : ''}" data-chat-id="${c.id}">
         <span class="chat-item-title">${escapeHTML(c.title)}</span>
-        <button class="chat-del-btn" data-del-id="${c.id}" title="حذف">🗑</button>
+        <div class="chat-item-actions">
+          <button class="chat-pin-btn ${c.pinned ? 'is-pinned' : ''}" data-pin-id="${c.id}" title="${c.pinned ? 'إلغاء التثبيت' : 'تثبيت المحادثة'}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="${c.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 17v5"></path>
+              <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path>
+            </svg>
+          </button>
+          <button class="chat-del-btn" data-del-id="${c.id}" title="حذف">✕</button>
+        </div>
       </div>`
     )
     .join('');
@@ -887,7 +913,35 @@ menuToggleBtn.addEventListener('click', () => {
   }
 });
 
-closeSidebarBtn.addEventListener('click', closeMobileSidebar);
+closeSidebarBtn.addEventListener('click', () => {
+  if (window.innerWidth <= 768) {
+    closeMobileSidebar();
+  } else {
+    sidebar.classList.toggle('collapsed');
+  }
+});
+
+toggleSearchBtn.addEventListener('click', () => {
+  sidebarSearchWrap.hidden = !sidebarSearchWrap.hidden;
+  if (!sidebarSearchWrap.hidden) {
+    chatSearchInput.focus();
+  } else {
+    chatSearchInput.value = '';
+    chatSearchQuery = '';
+    renderChatList();
+  }
+});
+
+chatSearchInput.addEventListener('input', () => {
+  chatSearchQuery = chatSearchInput.value;
+  renderChatList();
+});
+
+addBookQuickBtn.addEventListener('click', () => {
+  renderBooksModal();
+  booksModal.hidden = false;
+  closeMobileSidebar();
+});
 sidebarOverlay.addEventListener('click', closeMobileSidebar);
 
 newChatBtn.addEventListener('click', createNewChat);
@@ -1057,6 +1111,19 @@ booksModal.addEventListener('click', (e) => {
 
 
 document.addEventListener('click', async (e) => {
+  const pinBtn = e.target.closest('.chat-pin-btn');
+  if (pinBtn) {
+    e.stopPropagation();
+    const id = pinBtn.dataset.pinId;
+    const target = chats.find((c) => c.id === id);
+    if (target) {
+      target.pinned = !target.pinned;
+      renderChatList();
+      saveToCloud();
+    }
+    return;
+  }
+
   const delBtn = e.target.closest('.chat-del-btn');
   if (delBtn) {
     e.stopPropagation();
